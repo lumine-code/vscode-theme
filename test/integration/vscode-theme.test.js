@@ -1,7 +1,9 @@
+const { describe, it, beforeEach, afterEach } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
-const reference = require("./fixtures/vscode-reference.json");
-const packageRoot = path.resolve(__dirname, "..");
+const reference = require("../../spec/fixtures/vscode-reference.json");
+const packageRoot = path.resolve(__dirname, "../..");
 const themeNames = ["day", "night"].flatMap((mode) => [
   `vscode-${mode}-ui`,
   `vscode-${mode}-syntax`,
@@ -30,7 +32,7 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
   let disposables;
   beforeEach(async () => {
     disposables = [];
-    jasmine.attachToDOM(lumine.views.getView(lumine.workspace));
+    attachToDOM(lumine.views.getView(lumine.workspace));
     lumine.config.transact(() => {
       lumine.config.set("theme.accentSource", "theme");
       lumine.config.set("theme.light", ["vscode-day-ui", "vscode-day-syntax"]);
@@ -67,7 +69,7 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
       fixture.style.cssText = "font-size:12px;--ui-font-size:12px";
       fixture.innerHTML =
         '<ul class="tab-bar"><li class="tab active"><span class="close-icon"></span></li></ul><button class="dock-tab-close" style="font: inherit"><span class="close-icon"></span></button>';
-      jasmine.attachToDOM(fixture);
+      attachToDOM(fixture);
       try {
         const normal = fixture.querySelector(".tab .close-icon");
         const shared = fixture.querySelector(".dock-tab-close > .close-icon");
@@ -79,15 +81,18 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
           "borderRadius",
           "color",
         ]) {
-          expect(getComputedStyle(shared)[property])
-            .withContext(`${mode} ${property}`)
-            .toBe(getComputedStyle(normal)[property]);
+          assert.equal(
+            getComputedStyle(shared)[property],
+            getComputedStyle(normal)[property],
+            `${mode} ${property}`,
+          );
         }
-        expect(getComputedStyle(shared).width).toBe("20px");
-        expect(getComputedStyle(shared, "::before").fontSize).toBe(
+        assert.equal(getComputedStyle(shared).width, "20px");
+        assert.equal(
+          getComputedStyle(shared, "::before").fontSize,
           getComputedStyle(normal, "::before").fontSize,
         );
-        expect(getComputedStyle(shared, "::before").fontSize).toBe("12px");
+        assert.equal(getComputedStyle(shared, "::before").fontSize, "12px");
       } finally {
         fixture.remove();
       }
@@ -96,20 +101,20 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
 
   it("registers both pairs and loads only its own theme styles", async () => {
     const pack = lumine.themes.getThemePacks().find(({ name }) => name === "VS Code Modern");
-    expect(pack.light).toEqual(["vscode-day-ui", "vscode-day-syntax"]);
-    expect(pack.dark).toEqual(["vscode-night-ui", "vscode-night-syntax"]);
+    assert.deepEqual(pack.light, ["vscode-day-ui", "vscode-day-syntax"]);
+    assert.deepEqual(pack.dark, ["vscode-night-ui", "vscode-night-syntax"]);
     for (const mode of ["day", "night"]) {
       await setMode(mode);
       for (const name of [`vscode-${mode}-ui`, `vscode-${mode}-syntax`]) {
         const paths = lumine.packages.getLoadedPackage(name).getStylesheetPaths();
-        expect(paths.length).toBeGreaterThan(0);
+        assert.ok(paths.length > 0);
         for (const p of paths) {
-          expect(path.relative(packageRoot, p).startsWith("..")).toBe(false);
-          expect(lumine.themes.stylesheetElementForId(p)).not.toBeNull();
+          assert.equal(path.relative(packageRoot, p).startsWith(".."), false);
+          assert.notEqual(lumine.themes.stylesheetElementForId(p), null);
         }
       }
     }
-    expect(lumine.packages.getLoadedPackage("one-theme")).toBeUndefined();
+    assert.equal(lumine.packages.getLoadedPackage("one-theme"), undefined);
   });
 
   for (const mode of ["day", "night"])
@@ -122,7 +127,7 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
         const fixture = document.createElement("div");
         fixture.innerHTML =
           '<input type="checkbox" class="input-checkbox"><span class="choice-control" aria-hidden="true" data-checked="false"></span><input type="radio" class="input-radio" checked><span class="choice-control choice-control-radio" aria-hidden="true" data-checked="true"></span>';
-        jasmine.attachToDOM(fixture);
+        attachToDOM(fixture);
         try {
           const [checkbox, indicator, radio, radioIndicator] = fixture.children;
           const background = color("var(--vscode-checkbox-background)");
@@ -134,24 +139,29 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
             indicator.dataset.checked = state === "off" ? "false" : state === "on" ? "true" : state;
             for (const control of [checkbox, indicator]) {
               const style = getComputedStyle(control);
-              expect(style.backgroundColor).withContext(`${state} background`).toBe(background);
-              expect(style.borderTopColor).withContext(`${state} border`).toBe(border);
-              expect(style.borderTopWidth).withContext(`${state} border width`).toBe("1px");
+              assert.equal(style.backgroundColor, background, `${state} background`);
+              assert.equal(style.borderTopColor, border, `${state} border`);
+              assert.equal(style.borderTopWidth, "1px", `${state} border width`);
               for (const pseudo of ["::before", "::after"]) {
-                expect(getComputedStyle(control, pseudo).backgroundColor)
-                  .withContext(`${state} ${pseudo} mark`)
-                  .toBe(mark);
+                assert.equal(
+                  getComputedStyle(control, pseudo).backgroundColor,
+                  mark,
+                  `${state} ${pseudo} mark`,
+                );
               }
             }
           }
-          expect(getComputedStyle(indicator).borderRadius).toBe(
+          assert.equal(
+            getComputedStyle(indicator).borderRadius,
             getComputedStyle(checkbox).borderRadius,
           );
           for (const control of [radio, radioIndicator]) {
-            expect(getComputedStyle(control).backgroundColor).toBe(
+            assert.equal(
+              getComputedStyle(control).backgroundColor,
               color("var(--accent-indicator-color)"),
             );
-            expect(getComputedStyle(control, "::before").backgroundColor).toBe(
+            assert.equal(
+              getComputedStyle(control, "::before").backgroundColor,
               color("var(--accent-indicator-text-color)"),
             );
           }
@@ -174,11 +184,12 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
           };
           for (const surface of [background, color("var(--vscode-menu-background)")]) {
             const levels = [luminance(border), luminance(surface)].sort((a, b) => a - b);
-            expect((levels[1] + 0.05) / (levels[0] + 0.05))
-              .withContext(`checkbox border against ${surface}`)
-              .toBeGreaterThanOrEqual(3);
+            assert.ok(
+              (levels[1] + 0.05) / (levels[0] + 0.05) >= 3,
+              `checkbox border against ${surface}`,
+            );
           }
-          expect(border).not.toBe(color("var(--input-border-color)"));
+          assert.notEqual(border, color("var(--input-border-color)"));
         } finally {
           fixture.remove();
         }
@@ -193,18 +204,23 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
         element.focus();
         const status = statusPackage.mainModule.statusBar.element;
         const tab = lumine.workspace.getActivePane().getElement().querySelector(".tab.active");
-        expect(getComputedStyle(element).backgroundColor).toBe(
+        assert.equal(
+          getComputedStyle(element).backgroundColor,
           color(expected["editor.background"]),
         );
-        expect(getComputedStyle(element).color).toBe(color(expected["editor.foreground"]));
-        expect(getComputedStyle(tab).height).toBe(`${reference.geometry.tabHeight}px`);
-        expect(getComputedStyle(tab).backgroundColor).toBe(color(expected["tab.activeBackground"]));
-        expect(getComputedStyle(tab).color).toBe(color(expected["tab.activeForeground"]));
-        expect(getComputedStyle(status).height).toBe(`${reference.geometry.statusbarHeight}px`);
-        expect(getComputedStyle(status).backgroundColor).toBe(
+        assert.equal(getComputedStyle(element).color, color(expected["editor.foreground"]));
+        assert.equal(getComputedStyle(tab).height, `${reference.geometry.tabHeight}px`);
+        assert.equal(
+          getComputedStyle(tab).backgroundColor,
+          color(expected["tab.activeBackground"]),
+        );
+        assert.equal(getComputedStyle(tab).color, color(expected["tab.activeForeground"]));
+        assert.equal(getComputedStyle(status).height, `${reference.geometry.statusbarHeight}px`);
+        assert.equal(
+          getComputedStyle(status).backgroundColor,
           color(expected["statusBar.background"]),
         );
-        expect(getComputedStyle(status).color).toBe(color(expected["statusBar.foreground"]));
+        assert.equal(getComputedStyle(status).color, color(expected["statusBar.foreground"]));
       });
       it("uses the quick-input surface, compact rows and input focus in a real picker", async () => {
         const host = lumine.workspace.addSelectList({
@@ -219,41 +235,45 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
         await host.show();
         const panel = host.getPanel().getElement();
         const row = host.getModel().getElement().querySelector("li.selected");
-        expect(getComputedStyle(panel).backgroundColor).toBe(
+        assert.equal(
+          getComputedStyle(panel).backgroundColor,
           color(expected["quickInput.background"]),
         );
-        expect(parseFloat(getComputedStyle(panel).width)).toBe(
+        assert.equal(
+          parseFloat(getComputedStyle(panel).width),
           Math.min(reference.geometry.quickInputWidth, window.innerWidth - 16),
         );
-        expect(getComputedStyle(row).height).toBe(`${reference.geometry.quickInputRowHeight}px`);
-        expect(getComputedStyle(row).backgroundColor).toBe(
+        assert.equal(getComputedStyle(row).height, `${reference.geometry.quickInputRowHeight}px`);
+        assert.equal(
+          getComputedStyle(row).backgroundColor,
           color(expected["list.activeSelectionBackground"]),
         );
-        expect(getComputedStyle(row).color).toBe(color(expected["list.activeSelectionForeground"]));
+        assert.equal(
+          getComputedStyle(row).color,
+          color(expected["list.activeSelectionForeground"]),
+        );
         const input = host.getModel().getElement().querySelector("lumine-text-editor[mini]");
         input.focus();
-        expect(getComputedStyle(input).backgroundColor).toBe(color(expected["input.background"]));
-        expect(getComputedStyle(input).borderTopColor).toBe(color(expected.focusBorder));
-        expect(getComputedStyle(input).boxShadow).toBe("none");
+        assert.equal(getComputedStyle(input).backgroundColor, color(expected["input.background"]));
+        assert.equal(getComputedStyle(input).borderTopColor, color(expected.focusBorder));
+        assert.equal(getComputedStyle(input).boxShadow, "none");
         // Overlay decorations must keep their viewport containing block.
-        expect(getComputedStyle(panel).transform).toBe("none");
+        assert.equal(getComputedStyle(panel).transform, "none");
         const overlay = document.createElement("lumine-overlay");
         input.appendChild(overlay);
         overlay.style.cssText = "position: fixed; top: 50px; left: 70px; width: 10px; height: 10px";
         const control = document.createElement("div");
         control.style.cssText = overlay.style.cssText;
         lumine.views.getView(lumine.workspace).appendChild(control);
-        expect(overlay.getBoundingClientRect().top).toBe(control.getBoundingClientRect().top);
-        expect(overlay.getBoundingClientRect().left).toBe(control.getBoundingClientRect().left);
+        assert.equal(overlay.getBoundingClientRect().top, control.getBoundingClientRect().top);
+        assert.equal(overlay.getBoundingClientRect().left, control.getBoundingClientRect().left);
         control.remove();
       });
-      it("keeps primary and selected tree controls on the accent pair independently of sidebar selection", async () => {
-        spyOn(lumine.themes.applicationDelegate, "invokeApp").and.returnValue(
-          Promise.resolve("#ddeeff"),
-        );
+      it("keeps primary and selected tree controls on the accent pair independently of sidebar selection", async (t) => {
+        t.mock.method(lumine.themes.applicationDelegate, "invokeApp", async () => "#ddeeff");
         lumine.config.set("theme.accentSource", "system");
         await lumine.themes.refreshSystemAccentColor();
-        expect(color("var(--accent-background-color)")).toBe(color("#ddeeff"));
+        assert.equal(color("var(--accent-background-color)"), color("#ddeeff"));
         const tree = document.createElement("div");
         tree.className = "tree-view";
         tree.tabIndex = 0;
@@ -265,11 +285,11 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
         for (const focused of [false, true]) {
           if (focused) tree.focus();
           else tree.blur();
-          expect(document.activeElement === tree).toBe(focused);
+          assert.equal(document.activeElement === tree, focused);
           for (const button of tree.children) {
             const style = getComputedStyle(button);
-            expect(style.backgroundColor).toBe(color("#ddeeff"));
-            expect(style.color).toBe(color("var(--accent-foreground-color)"));
+            assert.equal(style.backgroundColor, color("#ddeeff"));
+            assert.equal(style.color, color("var(--accent-foreground-color)"));
           }
         }
       });
@@ -297,45 +317,52 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
 
         for (const name of [plainCommand, describedCommand]) {
           const row = rowFor(name);
-          expect(row).not.toBeNull();
-          expect(row.querySelector(".secondary-line")).toBeNull();
-          expect(getComputedStyle(row).height).toBe(`${reference.geometry.quickInputRowHeight}px`);
+          assert.notEqual(row, null);
+          assert.equal(row.querySelector(".secondary-line"), null);
+          assert.equal(getComputedStyle(row).height, `${reference.geometry.quickInputRowHeight}px`);
         }
-        expect(getComputedStyle(rowFor(plainCommand).querySelector(".primary-line")).color).toBe(
+        assert.equal(
+          getComputedStyle(rowFor(plainCommand).querySelector(".primary-line")).color,
           color(expected.foreground),
         );
-        expect(rowFor(plainCommand).querySelector(".character-match")).toBeNull();
+        assert.equal(rowFor(plainCommand).querySelector(".character-match"), null);
         const plainRow = rowFor(plainCommand);
         for (const [className, variable] of [
           ["text-subtle", "--text-color-subtle"],
           ["text-error", "--text-color-error"],
         ]) {
           plainRow.classList.add(className);
-          expect(getComputedStyle(plainRow.querySelector(".primary-line")).color).toBe(
+          assert.equal(
+            getComputedStyle(plainRow.querySelector(".primary-line")).color,
             color(`var(${variable})`),
           );
           plainRow.classList.remove(className);
         }
-        expect(
+        assert.equal(
           getComputedStyle(rowFor(describedCommand).querySelector(".primary-line")).color,
-        ).toBe(color(expected["list.activeSelectionForeground"]));
-        expect(getComputedStyle(rowFor(describedCommand)).outlineStyle).toBe("none");
+          color(expected["list.activeSelectionForeground"]),
+        );
+        assert.equal(getComputedStyle(rowFor(describedCommand)).outlineStyle, "none");
         list.getElement().style.removeProperty("color");
 
         await palette.toggleDescriptions();
-        expect(rowFor(describedCommand).querySelector(".secondary-line").textContent).toBe(
+        assert.equal(
+          rowFor(describedCommand).querySelector(".secondary-line").textContent,
           "A visible second line for the command.",
         );
-        expect(getComputedStyle(rowFor(describedCommand)).height).toBe(
+        assert.equal(
+          getComputedStyle(rowFor(describedCommand)).height,
           `${reference.geometry.quickInputRowHeight * 2}px`,
         );
-        expect(getComputedStyle(rowFor(plainCommand)).height).toBe(
+        assert.equal(
+          getComputedStyle(rowFor(plainCommand)).height,
           `${reference.geometry.quickInputRowHeight}px`,
         );
 
         await palette.toggleDescriptions();
-        expect(rowFor(describedCommand).querySelector(".secondary-line")).toBeNull();
-        expect(getComputedStyle(rowFor(describedCommand)).height).toBe(
+        assert.equal(rowFor(describedCommand).querySelector(".secondary-line"), null);
+        assert.equal(
+          getComputedStyle(rowFor(describedCommand)).height,
           `${reference.geometry.quickInputRowHeight}px`,
         );
       });
@@ -388,14 +415,14 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
           await host.show();
           host.getPanel().getElement().style.width = `${width}px`;
           const rows = host.getModel().getElement().querySelectorAll("ol.list-group > li");
-          expect(rows.length).toBe(items.length);
+          assert.equal(rows.length, items.length);
           const contained = (element, container) => {
             const inner = element.getBoundingClientRect();
             const outer = container.getBoundingClientRect();
-            expect(inner.left).toBeGreaterThanOrEqual(outer.left - 0.5);
-            expect(inner.right).toBeLessThanOrEqual(outer.right + 0.5);
-            expect(inner.top).toBeGreaterThanOrEqual(outer.top - 0.5);
-            expect(inner.bottom).toBeLessThanOrEqual(outer.bottom + 0.5);
+            assert.ok(inner.left >= outer.left - 0.5);
+            assert.ok(inner.right <= outer.right + 0.5);
+            assert.ok(inner.top >= outer.top - 0.5);
+            assert.ok(inner.bottom <= outer.bottom + 0.5);
           };
           for (const [index, row] of Array.from(rows).entries()) {
             const primary = row.querySelector(".primary-line");
@@ -403,28 +430,30 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
             const trailing = primary.querySelector(".trailing-block");
             const secondary = row.querySelector(".secondary-line");
             const rowHeight = reference.geometry.quickInputRowHeight;
-            expect(row.getBoundingClientRect().height).toBe(
+            assert.equal(
+              row.getBoundingClientRect().height,
               rowHeight * (items[index].secondary ? 2 : 1),
             );
-            expect(primary.getBoundingClientRect().height).toBe(rowHeight);
+            assert.equal(primary.getBoundingClientRect().height, rowHeight);
             contained(primary, row);
             contained(label, primary);
             contained(trailing, primary);
-            expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
-            expect(getComputedStyle(label).textOverflow).toBe("ellipsis");
-            expect(getComputedStyle(label).overflowX).toBe("hidden");
+            assert.ok(label.scrollWidth > label.clientWidth);
+            assert.equal(getComputedStyle(label).textOverflow, "ellipsis");
+            assert.equal(getComputedStyle(label).overflowX, "hidden");
             if (secondary) {
               contained(secondary, row);
-              expect(secondary.scrollWidth).toBeGreaterThan(secondary.clientWidth);
-              expect(getComputedStyle(secondary).textOverflow).toBe("ellipsis");
+              assert.ok(secondary.scrollWidth > secondary.clientWidth);
+              assert.equal(getComputedStyle(secondary).textOverflow, "ellipsis");
             }
             const lineRect = primary.getBoundingClientRect();
             for (const chip of trailing.children) {
               contained(chip, primary);
               const chipRect = chip.getBoundingClientRect();
-              expect(
-                Math.abs(chipRect.top + chipRect.height / 2 - (lineRect.top + rowHeight / 2)),
-              ).toBeLessThanOrEqual(0.5);
+              assert.ok(
+                Math.abs(chipRect.top + chipRect.height / 2 - (lineRect.top + rowHeight / 2)) <=
+                  0.5,
+              );
             }
           }
         });
@@ -463,18 +492,19 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
           .getElement()
           .querySelectorAll("ol.list-group > li");
         const rowHeight = reference.geometry.quickInputRowHeight;
-        expect(multiple.getBoundingClientRect().height).toBe(rowHeight * 4);
+        assert.equal(multiple.getBoundingClientRect().height, rowHeight * 4);
         const summary = wrapped.querySelector(".secondary-line");
-        expect(summary.getBoundingClientRect().height).toBeGreaterThan(rowHeight);
-        expect(wrapped.getBoundingClientRect().height).toBe(
+        assert.ok(summary.getBoundingClientRect().height > rowHeight);
+        assert.equal(
+          wrapped.getBoundingClientRect().height,
           rowHeight + summary.getBoundingClientRect().height,
         );
         for (const row of [multiple, wrapped]) {
           const rowRect = row.getBoundingClientRect();
           for (const line of row.children) {
             const lineRect = line.getBoundingClientRect();
-            expect(lineRect.top).toBeGreaterThanOrEqual(rowRect.top);
-            expect(lineRect.bottom).toBeLessThanOrEqual(rowRect.bottom);
+            assert.ok(lineRect.top >= rowRect.top);
+            assert.ok(lineRect.bottom <= rowRect.bottom);
           }
         }
       });
@@ -491,21 +521,24 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
         disposables.push(popup);
         popup.rootList.selectItem(popup.rootList.items[0], { focus: true });
         const item = popup.element.querySelector(".menu-item");
-        expect(item.classList.contains("disabled")).toBe(false);
+        assert.equal(item.classList.contains("disabled"), false);
         // Background-color transitions settle on the native rendering clock.
         await waitForFrames(
           () =>
             getComputedStyle(item).backgroundColor === color(expected["menu.selectionBackground"]),
           { description: "the menu selection color" },
         );
-        expect(getComputedStyle(popup.rootList.element).backgroundColor).toBe(
+        assert.equal(
+          getComputedStyle(popup.rootList.element).backgroundColor,
           color(expected["menu.background"]),
         );
-        expect(getComputedStyle(item).backgroundColor).toBe(
+        assert.equal(
+          getComputedStyle(item).backgroundColor,
           color(expected["menu.selectionBackground"]),
         );
-        expect(getComputedStyle(item).color).toBe(color(expected["menu.selectionForeground"]));
-        expect(getComputedStyle(item.querySelector(".menu-item-keystroke")).color).toBe(
+        assert.equal(getComputedStyle(item).color, color(expected["menu.selectionForeground"]));
+        assert.equal(
+          getComputedStyle(item.querySelector(".menu-item-keystroke")).color,
           color(expected["menu.selectionForeground"]),
         );
       });
@@ -522,25 +555,28 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
         const controller = lumine.scrollbars.attach(list);
         disposables.push(controller);
         controller.write(controller.read());
-        expect(controller.geometry.layout).toBe("gutter");
-        expect(controller.layer.classList.contains("is-persistent")).toBeTrue();
+        assert.equal(controller.geometry.layout, "gutter");
+        assert.equal(controller.layer.classList.contains("is-persistent"), true);
         const listStyle = getComputedStyle(list);
-        expect(list.offsetWidth - list.clientWidth).toBe(
+        assert.equal(
+          list.offsetWidth - list.clientWidth,
           parseFloat(listStyle.borderLeftWidth) +
             parseFloat(listStyle.borderRightWidth) +
             reference.geometry.popupScrollbarWidth,
         );
         const thumb = getComputedStyle(controller.vertical.thumb);
-        expect(getComputedStyle(controller.vertical.element).width).toBe(
+        assert.equal(
+          getComputedStyle(controller.vertical.element).width,
           `${reference.geometry.popupScrollbarWidth}px`,
         );
-        expect(getComputedStyle(controller.vertical.element).backgroundColor).toBe(
+        assert.equal(
+          getComputedStyle(controller.vertical.element).backgroundColor,
           "rgba(0, 0, 0, 0)",
         );
-        expect(thumb.borderTopWidth).toBe("0px");
-        expect(thumb.borderRadius).toBe("0px");
-        expect(thumb.backgroundColor).toBe(color(expected["scrollbarSlider.background"]));
-        expect(thumb.backgroundClip).toBe("border-box");
+        assert.equal(thumb.borderTopWidth, "0px");
+        assert.equal(thumb.borderRadius, "0px");
+        assert.equal(thumb.backgroundColor, color(expected["scrollbarSlider.background"]));
+        assert.equal(thumb.backgroundClip, "border-box");
       });
       it("uses reference primary-button geometry and a single focus outline", () => {
         const button = document.createElement("button");
@@ -549,28 +585,28 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
         document.body.appendChild(button);
         disposables.push({ dispose: () => button.remove() });
         const style = getComputedStyle(button);
-        expect(style.height).toBe(`${reference.geometry.buttonHeight}px`);
-        expect(style.fontSize).toBe(`${reference.geometry.buttonFontSize}px`);
-        expect(style.lineHeight).toBe(`${reference.geometry.buttonLineHeight}px`);
-        expect(style.paddingTop).toBe(`${reference.geometry.buttonPaddingVertical}px`);
-        expect(style.paddingLeft).toBe(`${reference.geometry.buttonPaddingHorizontal}px`);
-        expect(style.borderTopWidth).toBe(`${reference.geometry.buttonBorderWidth}px`);
-        expect(style.backgroundColor).toBe(color(expected["button.background"]));
-        expect(style.color).toBe(color(expected["button.foreground"]));
+        assert.equal(style.height, `${reference.geometry.buttonHeight}px`);
+        assert.equal(style.fontSize, `${reference.geometry.buttonFontSize}px`);
+        assert.equal(style.lineHeight, `${reference.geometry.buttonLineHeight}px`);
+        assert.equal(style.paddingTop, `${reference.geometry.buttonPaddingVertical}px`);
+        assert.equal(style.paddingLeft, `${reference.geometry.buttonPaddingHorizontal}px`);
+        assert.equal(style.borderTopWidth, `${reference.geometry.buttonBorderWidth}px`);
+        assert.equal(style.backgroundColor, color(expected["button.background"]));
+        assert.equal(style.color, color(expected["button.foreground"]));
         const input = document.createElement("input");
         document.body.appendChild(input);
         input.focus();
         button.focus();
         input.remove();
-        expect(button.matches(":focus-visible")).toBe(true);
-        expect(getComputedStyle(button).outlineWidth).toBe("1px");
-        expect(getComputedStyle(button).outlineColor).toBe(color(expected.focusBorder));
-        expect(getComputedStyle(button).boxShadow).toBe("none");
+        assert.equal(button.matches(":focus-visible"), true);
+        assert.equal(getComputedStyle(button).outlineWidth, "1px");
+        assert.equal(getComputedStyle(button).outlineColor, color(expected.focusBorder));
+        assert.equal(getComputedStyle(button).boxShadow, "none");
       });
       it("preserves all sixteen reference terminal ANSI colors", () => {
         for (const [name, value] of Object.entries(reference.modes[mode].ansi)) {
           const suffix = name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-          expect(color(`var(--terminal-color-${suffix})`)).toBe(color(value));
+          assert.equal(color(`var(--terminal-color-${suffix})`), color(value));
         }
       });
     });
@@ -578,7 +614,7 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
   it("removes VS Code styles when switching to an independent alternate pair", async () => {
     await setMode("day");
     await setMode("night");
-    expect(lumine.themes.getActiveThemeNames().sort()).toEqual([
+    assert.deepEqual(lumine.themes.getActiveThemeNames().sort(), [
       "vscode-night-syntax",
       "vscode-night-ui",
     ]);
@@ -586,9 +622,9 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
     const pair = await loadAlternate();
     lumine.config.set("theme.dark", pair);
     await lumine.themes.queueThemeSwitch();
-    for (const p of paths) expect(lumine.themes.stylesheetElementForId(p)).toBeNull();
-    expect(color("var(--text-color)")).toBe(color("#123456"));
-    expect(lumine.packages.getLoadedPackage("one-theme")).toBeUndefined();
+    for (const p of paths) assert.equal(lumine.themes.stylesheetElementForId(p), null);
+    assert.equal(color("var(--text-color)"), color("#123456"));
+    assert.equal(lumine.packages.getLoadedPackage("one-theme"), undefined);
   });
   it("restores both pairs and the palette after Theme Selector preview cancellation", async () => {
     const pair = await loadAlternate();
@@ -601,34 +637,33 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
     await selector.show();
     selector.preview(lumine.themes.getThemePacks().find(({ name }) => name === "VS Code Modern"));
     await lumine.themes.queueThemeSwitch();
-    expect(color("var(--text-color)")).toBe(color(reference.modes.day.colors.foreground));
+    assert.equal(color("var(--text-color)"), color(reference.modes.day.colors.foreground));
     selector.cancel();
     await lumine.themes.queueThemeSwitch();
-    expect(lumine.config.get("theme.light")).toEqual(pair);
-    expect(lumine.config.get("theme.dark")).toEqual(pair);
-    expect(color("var(--text-color)")).toBe(color("#123456"));
+    assert.deepEqual(lumine.config.get("theme.light"), pair);
+    assert.deepEqual(lumine.config.get("theme.dark"), pair);
+    assert.equal(color("var(--text-color)"), color("#123456"));
     for (const name of ["vscode-day-ui", "vscode-day-syntax"])
       for (const p of lumine.packages.getLoadedPackage(name).getStylesheetPaths())
-        expect(lumine.themes.stylesheetElementForId(p)).toBeNull();
+        assert.equal(lumine.themes.stylesheetElementForId(p), null);
   });
-  it("respects the system accent and restores the theme accent", async () => {
+  it("respects the system accent and restores the theme accent", async (t) => {
     await setMode("night");
-    spyOn(lumine.themes.applicationDelegate, "invokeApp").and.returnValue(
-      Promise.resolve("#112233"),
-    );
+    t.mock.method(lumine.themes.applicationDelegate, "invokeApp", async () => "#112233");
     lumine.config.set("theme.accentSource", "system");
     await lumine.themes.refreshSystemAccentColor();
-    expect(color("var(--accent-background-color)")).toBe(color("#112233"));
-    expect(color("var(--progress-background-color)")).toBe(color("#112233"));
+    assert.equal(color("var(--accent-background-color)"), color("#112233"));
+    assert.equal(color("var(--progress-background-color)"), color("#112233"));
     const button = document.createElement("button");
     button.className = "btn selected";
     document.body.appendChild(button);
     disposables.push({ dispose: () => button.remove() });
-    expect(getComputedStyle(button).backgroundColor).toBe(color("#112233"));
-    expect(getComputedStyle(button).color).toBe(color("var(--accent-foreground-color)"));
+    assert.equal(getComputedStyle(button).backgroundColor, color("#112233"));
+    assert.equal(getComputedStyle(button).color, color("var(--accent-foreground-color)"));
     lumine.config.set("theme.accentSource", "theme");
     lumine.themes.applyAccentColor();
-    expect(color("var(--accent-background-color)")).toBe(
+    assert.equal(
+      color("var(--accent-background-color)"),
       color(reference.modes.night.colors["button.background"]),
     );
   });
@@ -641,7 +676,7 @@ describe("vscode-theme against the frozen VS Code Modern reference", () => {
         );
         return [...source.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((match) => match[1]);
       });
-      expect(names[0]).toEqual(names[1]);
+      assert.deepEqual(names[0], names[1]);
     }
   });
 });

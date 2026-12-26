@@ -1,6 +1,8 @@
+const { describe, it, beforeEach, afterEach } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("node:path");
 
-const packageRoot = path.resolve(__dirname, "..");
+const packageRoot = path.resolve(__dirname, "../..");
 const themeNames = ["day", "night"].flatMap((mode) => [
   `vscode-${mode}-ui`,
   `vscode-${mode}-syntax`,
@@ -10,7 +12,7 @@ describe("VS Code select-list keep-open presentation", () => {
   let host;
 
   beforeEach(async () => {
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    attachToDOM(lumine.workspace.getElement());
     lumine.config.transact(() => {
       lumine.config.set("theme.accentSource", "theme");
       lumine.config.set("theme.light", ["vscode-day-ui", "vscode-day-syntax"]);
@@ -47,8 +49,8 @@ describe("VS Code select-list keep-open presentation", () => {
         color: before.outlineColor,
         offset: before.outlineOffset,
       };
-      expect(before.borderBottomLeftRadius).toBe("6px");
-      expect(before.borderBottomRightRadius).toBe("6px");
+      assert.equal(before.borderBottomLeftRadius, "6px");
+      assert.equal(before.borderBottomRightRadius, "6px");
 
       const probe = document.createElement("span");
       probe.style.color = "var(--accent-indicator-color)";
@@ -58,22 +60,22 @@ describe("VS Code select-list keep-open presentation", () => {
 
       await list.runAction("select-list:toggle-keep-open");
       const active = getComputedStyle(panel);
-      expect(list.isKeepOpen()).toBe(true);
-      expect(active.outlineStyle).toBe("solid");
-      expect(active.outlineWidth).toBe("2px");
-      expect(active.outlineColor).toBe(accent);
-      expect(active.borderRadius).toBe(radius);
-      expect(active.boxShadow).toBe(shadow);
+      assert.equal(list.isKeepOpen(), true);
+      assert.equal(active.outlineStyle, "solid");
+      assert.equal(active.outlineWidth, "2px");
+      assert.equal(active.outlineColor, accent);
+      assert.equal(active.borderRadius, radius);
+      assert.equal(active.boxShadow, shadow);
 
       await list.runAction("select-list:toggle-keep-open");
       const restored = getComputedStyle(panel);
-      expect(list.isKeepOpen()).toBe(false);
-      expect(restored.outlineStyle).toBe(outline.style);
-      expect(restored.outlineWidth).toBe(outline.width);
-      expect(restored.outlineColor).toBe(outline.color);
-      expect(restored.outlineOffset).toBe(outline.offset);
-      expect(restored.borderRadius).toBe(radius);
-      expect(restored.boxShadow).toBe(shadow);
+      assert.equal(list.isKeepOpen(), false);
+      assert.equal(restored.outlineStyle, outline.style);
+      assert.equal(restored.outlineWidth, outline.width);
+      assert.equal(restored.outlineColor, outline.color);
+      assert.equal(restored.outlineOffset, outline.offset);
+      assert.equal(restored.borderRadius, radius);
+      assert.equal(restored.boxShadow, shadow);
     });
   }
 });

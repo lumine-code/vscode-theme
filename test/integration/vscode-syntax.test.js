@@ -1,5 +1,7 @@
+const { describe, it, afterEach } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
-const reference = require("./fixtures/vscode-reference.json");
+const reference = require("../../spec/fixtures/vscode-reference.json");
 
 const samples = [
   {
@@ -132,10 +134,11 @@ describe("VS Code syntax in real grammar output", () => {
       editor = await lumine.workspace.open();
       editor.setText("first\nsecond");
       const view = lumine.views.getView(editor);
-      jasmine.attachToDOM(lumine.views.getView(lumine.workspace));
+      attachToDOM(lumine.views.getView(lumine.workspace));
       view.style.setProperty("--syntax-gutter-background-color-selected", "rgb(1, 2, 3)");
       await waitForFrames(() => view.querySelector(".active-line-number"));
-      expect(getComputedStyle(view.querySelector(".active-line-number")).backgroundColor).toBe(
+      assert.equal(
+        getComputedStyle(view.querySelector(".active-line-number")).backgroundColor,
         "rgb(1, 2, 3)",
       );
     });
@@ -158,7 +161,7 @@ describe("VS Code syntax in real grammar output", () => {
           const token = document.createElement("span");
           token.className = scopes.map((scope) => `syntax--${scope}`).join(" ");
           fixture.appendChild(token);
-          expect(getComputedStyle(token).color).withContext(scopes.join(" ")).toBe("rgb(1, 2, 3)");
+          assert.equal(getComputedStyle(token).color, "rgb(1, 2, 3)", scopes.join(" "));
           token.remove();
           fixture.style.removeProperty(`--syntax-color-${role}`);
         }
@@ -181,16 +184,17 @@ describe("VS Code syntax in real grammar output", () => {
       };
       const magicClasses = ["support", "function", "magic", "ipython"];
       const magicColor = colorOfToken([], "var(--syntax-color-magic)");
-      expect(colorOfToken(magicClasses)).toBe(magicColor);
-      expect(colorOfToken([...magicClasses, "punctuation", "definition"])).toBe(magicColor);
+      assert.equal(colorOfToken(magicClasses), magicColor);
+      assert.equal(colorOfToken([...magicClasses, "punctuation", "definition"]), magicColor);
       for (const directiveClasses of [
         ["keyword", "control", "conditional", "if"],
         ["keyword", "control", "import"],
         ["storage", "type", "function"],
       ]) {
-        expect(colorOfToken([...directiveClasses, "python"])).not.toBe(magicColor);
+        assert.notEqual(colorOfToken([...directiveClasses, "python"]), magicColor);
       }
-      expect(colorOfToken(["support", "function", "magic", "python"])).toBe(
+      assert.equal(
+        colorOfToken(["support", "function", "magic", "python"]),
         colorOfToken(["support", "function", "python"]),
       );
     });
@@ -201,7 +205,7 @@ describe("VS Code syntax in real grammar output", () => {
       editor = await lumine.workspace.open();
       editor.setText("zero\none\ntwo");
       const workspace = lumine.views.getView(lumine.workspace);
-      jasmine.attachToDOM(workspace);
+      attachToDOM(workspace);
       const view = lumine.views.getView(editor);
       const component = view.getComponent();
       const item = document.createElement("div");
@@ -219,32 +223,34 @@ describe("VS Code syntax in real grammar output", () => {
       ]);
       view.focus();
       component.updateSync();
-      expect(view.classList.contains("is-focused")).toBe(true);
-      expect(item.hasAttribute("data-block-decoration-selected")).toBe(true);
+      assert.equal(view.classList.contains("is-focused"), true);
+      assert.equal(item.hasAttribute("data-block-decoration-selected"), true);
       const colors = reference.modes[mode].colors;
       const activeColor = rgb(colors["editor.selectionBackground"]);
       const inactiveColor = rgb(colors["editor.inactiveSelectionBackground"]);
-      expect(getComputedStyle(item).backgroundColor).toBe(activeColor);
-      expect(getComputedStyle(view.querySelector(".selection .region")).backgroundColor).toBe(
+      assert.equal(getComputedStyle(item).backgroundColor, activeColor);
+      assert.equal(
+        getComputedStyle(view.querySelector(".selection .region")).backgroundColor,
         activeColor,
       );
 
       component.getHiddenInput().blur();
       component.updateSync();
-      expect(view.classList.contains("is-focused")).toBe(false);
-      expect(item.hasAttribute("data-block-decoration-selected")).toBe(true);
-      expect(getComputedStyle(item).backgroundColor).toBe(inactiveColor);
-      expect(getComputedStyle(view.querySelector(".selection .region")).backgroundColor).toBe(
+      assert.equal(view.classList.contains("is-focused"), false);
+      assert.equal(item.hasAttribute("data-block-decoration-selected"), true);
+      assert.equal(getComputedStyle(item).backgroundColor, inactiveColor);
+      assert.equal(
+        getComputedStyle(view.querySelector(".selection .region")).backgroundColor,
         inactiveColor,
       );
 
       view.focus();
       component.updateSync();
-      expect(getComputedStyle(item).backgroundColor).toBe(activeColor);
+      assert.equal(getComputedStyle(item).backgroundColor, activeColor);
       editor.setCursorBufferPosition([1, 1]);
       component.updateSync();
-      expect(item.hasAttribute("data-block-decoration-selected")).toBe(false);
-      expect(getComputedStyle(item).backgroundColor).toBe("rgb(4, 5, 6)");
+      assert.equal(item.hasAttribute("data-block-decoration-selected"), false);
+      assert.equal(getComputedStyle(item).backgroundColor, "rgb(4, 5, 6)");
     });
 
     for (const sample of samples) {
@@ -254,25 +260,25 @@ describe("VS Code syntax in real grammar output", () => {
         await lumine.packages.activatePackage("language-regex");
         await lumine.packages.activatePackage(sample.packageName);
         editor = await lumine.workspace.open(
-          path.join(__dirname, "fixtures", "syntax", `sample.${sample.extension}`),
+          path.join(__dirname, "../../spec/fixtures", "syntax", `sample.${sample.extension}`),
         );
         await editor.getBuffer().languageMode.ready;
-        expect(editor.getGrammar().scopeName).toBe(sample.scope);
+        assert.equal(editor.getGrammar().scopeName, sample.scope);
 
         const workspace = lumine.views.getView(lumine.workspace);
-        jasmine.attachToDOM(workspace);
+        attachToDOM(workspace);
         const view = lumine.views.getView(editor);
         view.getComponent().updateSync();
 
         function tokenAt(needle, offset = 0) {
           const index = editor.getText().indexOf(needle);
-          expect(index).not.toBe(-1);
+          assert.notEqual(index, -1);
           const point = editor.getBuffer().positionForCharacterIndex(index + offset);
           editor.scrollToBufferPosition(point, { mode: "center" });
           view.getComponent().updateSync();
           const screenPoint = editor.screenPositionForBufferPosition(point);
           const line = view.querySelector(`.lines .line[data-screen-row="${screenPoint.row}"]`);
-          expect(line).not.toBeNull();
+          assert.notEqual(line, null);
           const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
           let column = 0;
           for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -286,22 +292,26 @@ describe("VS Code syntax in real grammar output", () => {
 
         for (const [needle, role, scope, offset, properties] of sample.cases) {
           const { element, point } = tokenAt(needle, offset);
-          expect(editor.scopeDescriptorForBufferPosition(point).getScopesArray()).toContain(scope);
+          assert.ok(
+            editor.scopeDescriptorForBufferPosition(point).getScopesArray().includes(scope),
+          );
           const style = getComputedStyle(element);
-          expect(style.color).toBe(rgb(reference.modes[mode].tokens[role]));
+          assert.equal(style.color, rgb(reference.modes[mode].tokens[role]));
           for (const [property, value] of Object.entries(properties ?? {})) {
-            expect(style[property]).toBe(value);
+            assert.equal(style[property], value);
           }
         }
 
         for (const [needle, scope, decoration] of sample.decorations ?? []) {
           const { element, point } = tokenAt(needle);
-          expect(editor.scopeDescriptorForBufferPosition(point).getScopesArray()).toContain(scope);
+          assert.ok(
+            editor.scopeDescriptorForBufferPosition(point).getScopesArray().includes(scope),
+          );
           const ancestors = [];
           for (let parent = element; parent && parent !== view; parent = parent.parentElement) {
             ancestors.push(getComputedStyle(parent).textDecorationLine);
           }
-          expect(ancestors).toContain(decoration);
+          assert.ok(ancestors.includes(decoration));
         }
       });
     }

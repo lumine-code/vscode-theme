@@ -1,4 +1,6 @@
-const manifest = require("../package.json");
+const { describe, it, afterEach } = require("node:test");
+const assert = require("node:assert/strict");
+const manifest = require("../../package.json");
 const family = manifest.name.replace("-theme", "");
 
 function contrast(foreground, background) {
@@ -56,9 +58,7 @@ describe(`${manifest.name} readable UI roles`, () => {
         ]),
       ];
       for (const [foreground, background] of pairs) {
-        expect(contrast(foreground, background))
-          .withContext(`${foreground} on ${background}`)
-          .toBeGreaterThanOrEqual(4.5);
+        assert.ok(contrast(foreground, background) >= 4.5, `${foreground} on ${background}`);
       }
     });
   }
