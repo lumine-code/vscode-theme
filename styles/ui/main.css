@@ -161,11 +161,11 @@ lumine-pane-container lumine-pane-axis.vertical > lumine-pane-resize-handle {
       opacity: 0;
     }
 
-    &:hover {
+    &:is(:hover, .is-hovered) {
       background: var(--tab-background-color-active);
     }
 
-    &:hover .close-icon,
+    &:is(:hover, .is-hovered, :focus-within) .close-icon,
     &.active .close-icon {
       opacity: 1;
     }

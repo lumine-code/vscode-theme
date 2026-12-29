@@ -50,6 +50,35 @@ describe("VS Code focused dock icon colors", () => {
   });
 
   for (const mode of ["day", "night"]) {
+    it(`reveals an inactive tab's close button on focus and recovered hover in ${mode}`, async () => {
+      await lumine.packages.activatePackage(`vscode-${mode}-ui`);
+      const pane = lumine.workspace.getCenter().getActivePane();
+      const item = paneItem("Document", "center");
+      pane.activateItem(item);
+      const bar = document.createElement("ul");
+      bar.className = "tab-bar";
+      bar.setAttribute("location", "center");
+      bar.style.pointerEvents = "none";
+      bar.innerHTML =
+        '<li class="tab active">Current</li><li class="tab">Other<button type="button" class="close-icon native-key-bindings" aria-label="Close tab"></button></li>';
+      pane.getElement().insertBefore(bar, pane.getElement().firstChild);
+      bars.push(bar);
+      const button = bar.querySelector(".close-icon");
+      const tab = button.closest(".tab");
+      const opacity = () => getComputedStyle(button).opacity;
+      assert.equal(tab.matches(":hover"), false);
+      assert.equal(opacity(), "0");
+      button.focus();
+      assert.equal(document.activeElement, button);
+      assert.equal(opacity(), "1");
+      item.firstInput.focus();
+      assert.equal(opacity(), "0");
+      tab.classList.add("is-hovered");
+      assert.equal(opacity(), "1");
+      tab.classList.remove("is-hovered");
+      assert.equal(opacity(), "0");
+    });
+
     it(`accents only the selected icon while its pane contains focus in ${mode}`, async () => {
       await lumine.packages.activatePackage(`vscode-${mode}-ui`);
       const centerPane = lumine.workspace.getCenter().getActivePane();
