@@ -187,11 +187,28 @@ lumine-pane-container lumine-pane-axis.vertical > lumine-pane-resize-handle {
   }
 }
 
-/* Close only the active tab's existing content edge when its item opts in. */
-lumine-pane:has(> .item-views > [data-active-pane-item].tab-content-separated)
-  > .tab-bar:not(.icons-only)
-  > .tab.active {
-  border-bottom-color: var(--tab-bar-border-color);
+/* Keep the item match on the pane. Its own tab strip needs an update only
+   when the edge changes, even if an item contains a second pane. */
+@property --vscode-tab-edge {
+  syntax: "*";
+  inherits: false;
+  initial-value: open;
+}
+
+/* Keep the editor subtree outside the style query when the edge changes. */
+lumine-pane > .tab-bar {
+  container-name: vscode-tab-strip;
+  --vscode-tab-edge: inherit;
+}
+
+lumine-pane:has(> .item-views > [data-active-pane-item].tab-content-separated) {
+  --vscode-tab-edge: closed;
+}
+
+@container vscode-tab-strip style(--vscode-tab-edge: closed) {
+  lumine-pane > .tab-bar:not(.icons-only) > .tab.active {
+    border-bottom-color: var(--tab-bar-border-color);
+  }
 }
 
 .tab-bar .tab .close-icon,
@@ -208,25 +225,32 @@ lumine-pane:has(> .item-views > [data-active-pane-item].tab-content-separated)
   background: var(--background-color-highlight);
 }
 
-body:not(.is-blurred)
-  .pane:is(.is-focused, :focus-within, :has(:focus))
-  .tab-bar
-  .tab.active::before {
-  background: var(--accent-indicator-color);
+/* Focus can move through several controls during a pane switch. Keep the
+   state on the strip so only its marker and selected icon depend on it. */
+@property --vscode-tab-focus {
+  syntax: "*";
+  inherits: false;
+  initial-value: inactive;
 }
 
-body:not(.is-blurred)
-  .pane:is(.is-focused, :focus-within, :has(:focus))
-  > .tab-bar.icons-only
-  .tab.active
-  .title {
-  color: var(--accent-indicator-color);
+body:not(.is-blurred) .pane:is(.is-focused, :focus-within) > .tab-bar {
+  --vscode-tab-focus: active;
 }
 
-/* Docks mark only the selected tab whose pane and window have focus. */
-body.is-blurred lumine-dock .pane .tab-bar .tab::before,
-lumine-dock .pane:not(.is-focused, :focus-within, :has(:focus)) .tab-bar .tab::before {
-  display: none;
+@container vscode-tab-strip style(--vscode-tab-focus: active) {
+  lumine-pane.pane > .tab-bar .tab.active::before {
+    background: var(--accent-indicator-color);
+  }
+
+  lumine-pane.pane > .tab-bar.icons-only .tab.active .title {
+    color: var(--accent-indicator-color);
+  }
+}
+
+@container vscode-tab-strip style(--vscode-tab-focus: inactive) {
+  lumine-dock .pane > .tab-bar .tab::before {
+    display: none;
+  }
 }
 
 lumine-dock .tab-bar .tab {

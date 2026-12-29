@@ -1,5 +1,6 @@
 const { describe, it, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("path");
 
 const packageRoot = path.resolve(__dirname, "../..");
@@ -119,4 +120,46 @@ describe("VS Code pane item tab content connection", () => {
       }
     });
   }
+});
+
+it("keeps the active tab edge local when nested panes change items", (t) => {
+  // Use an isolated document so these nested panes need no workspace models.
+  const frame = document.createElement("iframe");
+  attachToDOM(frame);
+  t.after(() => frame.remove());
+  const doc = frame.contentDocument;
+  const sheet = doc.createElement("style");
+  sheet.textContent = fs.readFileSync(path.join(packageRoot, "styles/ui/main.css"), "utf8");
+  doc.head.append(sheet);
+  const open = "rgba(0, 0, 0, 0)";
+  const closed = "rgb(10, 20, 30)";
+  doc.body.style.setProperty("--tab-bar-border-color", closed);
+
+  function addPane(parent) {
+    const pane = doc.createElement("lumine-pane");
+    pane.innerHTML = `
+      <ul class="tab-bar"><li class="tab active">Document</li></ul>
+      <div class="item-views"><section data-active-pane-item></section></div>
+    `;
+    parent.append(pane);
+    const tab = pane.querySelector(".tab");
+    return {
+      item: pane.querySelector("section"),
+      edge: () => doc.defaultView.getComputedStyle(tab).borderBottomColor,
+    };
+  }
+
+  const outer = addPane(doc.body);
+  const nested = addPane(outer.item);
+  const sibling = addPane(doc.body);
+  const edges = () => [outer.edge(), nested.edge(), sibling.edge()];
+  assert.deepEqual(edges(), [open, open, open]);
+  outer.item.classList.add("tab-content-separated");
+  assert.deepEqual(edges(), [closed, open, open]);
+  nested.item.classList.add("tab-content-separated");
+  assert.deepEqual(edges(), [closed, closed, open]);
+  outer.item.classList.remove("tab-content-separated");
+  assert.deepEqual(edges(), [open, closed, open]);
+  nested.item.replaceWith(sibling.item.cloneNode());
+  assert.deepEqual(edges(), [open, open, open]);
 });
